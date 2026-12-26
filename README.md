@@ -36,5 +36,5 @@ Not built: a phone line, sending answers to Google Forms.
 
 ## On Render
 `render.yaml` and `Dockerfile` set it up: New > Blueprint > this repository, then type in the keys (`PLIVO_AUTH_ID`, `PLIVO_AUTH_TOKEN`, `INWORLD_API_KEY`, `INWORLD_VOICE`, `GROQ_API_KEY`, `GEMINI_API_KEY`, `SARVAM_API_KEY`). They are never kept in the code.
-The demo visits its own `/health` address every 5 minutes, so the free plan does not put it to sleep. Free plan: 512 MB and a tenth of a processor, so 3 calls at once at most. Recordings and answers on Render are lost whenever it restarts: download the Excel file after the call.
+The free plan sleeps after 15 quiet minutes and takes about a minute to wake. `PING=1` makes the demo visit its own `/health` address every 5 minutes so it stays awake, which uses 24 of the workspace's 750 free hours a day. Free plan: 512 MB and a tenth of a processor, so 3 calls at once at most. Recordings and answers on Render are lost whenever it restarts: download the Excel file after the call.
 Her saved lines are in `lines/`. After adding or changing lines: `live.py prepare`, then `bundle.py`.

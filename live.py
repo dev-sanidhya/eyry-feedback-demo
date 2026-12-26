@@ -791,7 +791,7 @@ async def _mark(): return web.FileResponse(ROOT / "web" / "aperture.png")
 
 async def life(app):
     app[S].update(calls=0, http=aiohttp.ClientSession(connector=aiohttp.TCPConnector(limit=0, keepalive_timeout=300)))
-    url = os.environ.get("RENDER_EXTERNAL_URL"); ping = asyncio.create_task(stay_awake(app[S]["http"], url)) if url else None          # Render sets this itself
+    url = os.environ.get("PING") == "1" and os.environ.get("RENDER_EXTERNAL_URL"); ping = asyncio.create_task(stay_awake(app[S]["http"], url)) if url else None          # Render sets this itself
     yield
     if ping: ping.cancel()
     await app[S]["http"].close()
