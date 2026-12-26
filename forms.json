@@ -1,0 +1,638 @@
+{
+ "client": {
+  "title": "Feedback form eyry.in",
+  "intro": "",
+  "questions": [
+   {
+    "n": 1,
+    "title": "Full Name",
+    "kind": "text",
+    "google_type": 0,
+    "options": []
+   },
+   {
+    "n": 2,
+    "title": "Registered Phone number",
+    "kind": "text",
+    "google_type": 0,
+    "options": []
+   },
+   {
+    "n": 3,
+    "title": "City",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Gurugram",
+     "Delhi",
+     "Faridabad",
+     "Noida",
+     "Gaziyabad"
+    ]
+   },
+   {
+    "n": 4,
+    "title": "Proffesional Hired",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Cook",
+     "Cleaner",
+     "Baby Sitter",
+     "All rounder"
+    ]
+   },
+   {
+    "n": 5,
+    "title": "Opted Service",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Full-time Domestoc help",
+     "Part-time Domestic help"
+    ]
+   },
+   {
+    "n": 6,
+    "title": "Name of service professional",
+    "kind": "text",
+    "google_type": 0,
+    "options": []
+   },
+   {
+    "n": 7,
+    "title": "Phone number of service professional",
+    "kind": "text",
+    "google_type": 0,
+    "options": []
+   },
+   {
+    "n": 8,
+    "title": "Date of Hiring",
+    "kind": "date",
+    "google_type": 9,
+    "options": []
+   },
+   {
+    "n": 9,
+    "title": "Relationship Manager Name",
+    "kind": "choice",
+    "google_type": 3,
+    "options": [
+     "Arjun",
+     "Bharti",
+     "Puja",
+     "Sachin",
+     "Sapna",
+     "Rohit"
+    ]
+   },
+   {
+    "n": 10,
+    "title": "Were you able to find the right domestic worker through Eyry?",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Yes, perfectly matched",
+     "Mostly satisfied",
+     "Partially satisfied",
+     "Not satisfied"
+    ]
+   },
+   {
+    "n": 11,
+    "title": "How satisfied are you with the quality of candidates provided?",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 12,
+    "title": "Did the worker match the requirements you shared?",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Completely",
+     "Mostly",
+     "Partially",
+     "Not at all"
+    ]
+   },
+   {
+    "n": 13,
+    "title": "How quickly were suitable candidates provided?",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Same day",
+     "Within 2-3 days",
+     "Within 3–5 days",
+     "Within 15 days",
+     "More than 15 days"
+    ]
+   },
+   {
+    "n": 14,
+    "title": "Did you face any difficulty during the hiring process? If Yes: \"Please explain the issue\"",
+    "kind": "text",
+    "google_type": 1,
+    "options": []
+   },
+   {
+    "n": 15,
+    "title": "How would you rate your Relationship Manager?",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 16,
+    "title": "Was the RM responsive and supportive?",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Extremely supportive",
+     "Good support",
+     "Average support",
+     "Poor support"
+    ]
+   },
+   {
+    "n": 17,
+    "title": "Did the RM clearly explain the process, pricing, and replacement policy?",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Yes completely",
+     "Mostly",
+     "Partially",
+     "No"
+    ]
+   },
+   {
+    "n": 18,
+    "title": "How professional was the RM during communication?",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 19,
+    "title": "Did the RM follow up regularly?",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Yes",
+     "Sometimes",
+     "Rarely",
+     "Never"
+    ]
+   },
+   {
+    "n": 20,
+    "title": "Would you like to work with the same RM again?",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Yes",
+     "No",
+     "Maybe"
+    ]
+   },
+   {
+    "n": 21,
+    "title": "Please rate the domestic worker on Punctuality",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 22,
+    "title": "Please rate the domestic worker on Hygiene & Grooming",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 23,
+    "title": "Please rate the domestic worker on Behavior & Attitude",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 24,
+    "title": "Please rate the domestic worker on Skill Quality",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 25,
+    "title": "Please rate the domestic worker on Communication",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 26,
+    "title": "Please rate the domestic worker on Trustworthiness",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 27,
+    "title": "Please rate the domestic worker on Overall Satisfaction",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 28,
+    "title": "Would you hire from eyry.in again?",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Definitely",
+     "Probably",
+     "Maybe",
+     "No"
+    ]
+   },
+   {
+    "n": 29,
+    "title": "Would you recommend eyry.in to others?",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Yes",
+     "No",
+     "Maybe"
+    ]
+   },
+   {
+    "n": 30,
+    "title": "What should eyry.in improve?",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Candidate quality",
+     "Faster hiring",
+     "Better communication",
+     "Pricing transparency",
+     "Verification process",
+     "More candidate options",
+     "RM support",
+     "Website experience",
+     "Worker training",
+     "Other"
+    ]
+   },
+   {
+    "n": 31,
+    "title": "What additional services would you like from Eyry?",
+    "kind": "text",
+    "google_type": 1,
+    "options": []
+   },
+   {
+    "n": 32,
+    "title": "Share your overall feedback or suggestions.",
+    "kind": "text",
+    "google_type": 1,
+    "options": []
+   }
+  ]
+ },
+ "partner": {
+  "title": "Domestic Worker / Partner Feedback Form",
+  "intro": "स्वागत है 🙏 \nAapka feedback hamare liye bahut important hai.\nIs form ko fill karne se humein apni services, training aur placement process ko aur better banane mein help milegi.\nYeh form sirf 3–5 minute ka hai.\nAapke answers confidential rahenge.",
+  "questions": [
+   {
+    "n": 1,
+    "title": "Aapka Naam",
+    "kind": "text",
+    "google_type": 0,
+    "options": []
+   },
+   {
+    "n": 2,
+    "title": "Mobile Number",
+    "kind": "text",
+    "google_type": 0,
+    "options": []
+   },
+   {
+    "n": 3,
+    "title": "Aap kis city/state se hain?",
+    "kind": "text",
+    "google_type": 0,
+    "options": []
+   },
+   {
+    "n": 4,
+    "title": "Employer ka Naam (Jaha apne kaam kiya)",
+    "kind": "text",
+    "google_type": 0,
+    "options": []
+   },
+   {
+    "n": 5,
+    "title": "Employer ka Mobile Number",
+    "kind": "text",
+    "google_type": 0,
+    "options": []
+   },
+   {
+    "n": 6,
+    "title": "Aap kis kaam ke liye Eyry ke saath jude hain?",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Housekeeping / Cleaning",
+     "Cooking",
+     "Babysitter / Nanny",
+     "Elder Care",
+     "Japa Proffesional",
+     "Driver",
+     "Other"
+    ]
+   },
+   {
+    "n": 7,
+    "title": "Aapko job kab mili thi?",
+    "kind": "date",
+    "google_type": 9,
+    "options": []
+   },
+   {
+    "n": 8,
+    "title": "Aapke Relationship Manager (RM) ka naam",
+    "kind": "choice",
+    "google_type": 3,
+    "options": [
+     "Arjun",
+     "Bharti",
+     "Rohit",
+     "Puja",
+     "Sachin",
+     "Sapna"
+    ]
+   },
+   {
+    "n": 9,
+    "title": "Gurugram training center ka overall experience kaisa raha?",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 10,
+    "title": "Rehne ki facility training center mein kaisi thi?",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 11,
+    "title": "Training center ka khana kaisa tha?",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 12,
+    "title": "Training center ka Safai kaisi thi?",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 13,
+    "title": "Kya training center mein aapko respect aur support mila?",
+    "kind": "choice",
+    "google_type": 4,
+    "options": [
+     "Haan bahut accha",
+     "Haan thik tha",
+     "Thoda kam mila",
+     "Nahi mila"
+    ]
+   },
+   {
+    "n": 14,
+    "title": "Kya aapne training center se kuch naya seekha?",
+    "kind": "choice",
+    "google_type": 4,
+    "options": [
+     "Haan bahut kuch",
+     "Haan thoda bahut",
+     "Bahut kam",
+     "Kuch nahi"
+    ]
+   },
+   {
+    "n": 15,
+    "title": "Training kis cheez mein useful lagi?",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Vyaktigat Safai ki training",
+     "Bachcho ki care ki training",
+     "Cooking training",
+     "Client se baat kese karna hai",
+     "Behaviour training",
+     "Safety training",
+     "Company ki jankari"
+    ]
+   },
+   {
+    "n": 16,
+    "title": "Trainer ka behaviour kaisa tha?",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 17,
+    "title": "Kya trainers ne aapko clearly samjhaya aur help ki?",
+    "kind": "choice",
+    "google_type": 4,
+    "options": [
+     "Haan hamesha",
+     "Kabhi-kabhi",
+     "Bahut kam",
+     "Nahi"
+    ]
+   },
+   {
+    "n": 18,
+    "title": "Kya Eyry ne aapko aapki pasand aur skill ke hisaab se job di?",
+    "kind": "choice",
+    "google_type": 4,
+    "options": [
+     "Bilkul sahi job mili",
+     "Mostly sahi mili",
+     "Thodi different thi",
+     "Bilkul match nahi hui"
+    ]
+   },
+   {
+    "n": 19,
+    "title": "Job milne ki speed se aap kitne satisfied hain?",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 20,
+    "title": "Relationship Manager (RM) ka behaviour kaisa tha?",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 21,
+    "title": "Kya RM ne aapki problems aur questions solve kiye?",
+    "kind": "choice",
+    "google_type": 4,
+    "options": [
+     "Haan jaldi solve kiya",
+     "Thoda support mila",
+     "Bahut kam support mila",
+     "Bilkul support nahi mila"
+    ]
+   },
+   {
+    "n": 22,
+    "title": "Kya aapko salary, leave aur kaam ki details clearly batayi gayi thi?",
+    "kind": "choice",
+    "google_type": 4,
+    "options": [
+     "Haan sab clearly bataya gaya",
+     "Mostly bataya gaya",
+     "Thoda confusion tha",
+     "Kuch nahi bataya gaya"
+    ]
+   },
+   {
+    "n": 23,
+    "title": "Client ka behaviour aapke saath kaisa hai?",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 24,
+    "title": "Kya client aapko respect dete hain?",
+    "kind": "choice",
+    "google_type": 4,
+    "options": [
+     "Haan bahut respect dete hain",
+     "Thik-thak respect dete hain",
+     "Kabhi-kabhi problem hoti hai",
+     "Respect nahi dete"
+    ]
+   },
+   {
+    "n": 25,
+    "title": "Client ke ghar mein rehne ki facility kaisi hai?",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 26,
+    "title": "Client ke ghar mey khane ki facility kaisi hai?",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 27,
+    "title": "Kya aapko kaam ka pressure zyada lagta hai?",
+    "kind": "choice",
+    "google_type": 4,
+    "options": [
+     "Bahut zyada",
+     "Thoda zyada",
+     "Normal hai",
+     "Bilkul manageable hai"
+    ]
+   },
+   {
+    "n": 28,
+    "title": "Kya client waade ke hisaab se kaam aur salary de rahe hain?",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Haan bilkul",
+     "Mostly",
+     "Thoda issue hai",
+     "Nahi"
+    ]
+   },
+   {
+    "n": 29,
+    "title": "Kya aap apni current job mein safe feel karte hain?",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Haan bilkul safe",
+     "Mostly safe",
+     "Kabhi-kabhi unsafe feel hota hai",
+     "Safe nahi feel hota"
+    ]
+   },
+   {
+    "n": 30,
+    "title": "Humari company ko kis cheez mein improvement karni chahiye?",
+    "kind": "choice",
+    "google_type": 2,
+    "options": [
+     "Better jobs",
+     "Better salary",
+     "Better clients",
+     "Faster placements",
+     "Better accommodation",
+     "Emergency support",
+     "Better fooding",
+     "Other"
+    ]
+   },
+   {
+    "n": 31,
+    "title": "Aapko Eyry mein sabse acchi cheez kya lagti hai?",
+    "kind": "text",
+    "google_type": 1,
+    "options": []
+   },
+   {
+    "n": 32,
+    "title": "Aap future mein bhi Eyry ke saath kaam karna chahenge?",
+    "kind": "choice",
+    "google_type": 4,
+    "options": [
+     "Haan definitely",
+     "Shayad",
+     "Nahi"
+    ]
+   },
+   {
+    "n": 33,
+    "title": "Overall aap humari company ko kya rating dengi?",
+    "kind": "rating",
+    "google_type": 18,
+    "options": []
+   },
+   {
+    "n": 34,
+    "title": "Aapke suggestions ya message for Eyry team ?",
+    "kind": "text",
+    "google_type": 1,
+    "options": []
+   }
+  ]
+ }
+}

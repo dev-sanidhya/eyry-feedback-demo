@@ -1,0 +1,9 @@
+.git
+cache
+calls
+.venv
+.env
+__pycache__
+recordings
+*.html.bak
+ÉyRy feedback demo.html

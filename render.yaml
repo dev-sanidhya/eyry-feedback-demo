@@ -1,0 +1,28 @@
+# Render reads this file: New > Blueprint > pick this repository. The keys are typed in on Render, never kept here.
+services:
+  - type: web
+    name: eyry-feedback-demo
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: MAX_CALLS
+        value: "3"
+      - key: INWORLD_SPENT
+        value: "24434"
+      - key: PLIVO_AUTH_ID
+        sync: false
+      - key: PLIVO_AUTH_TOKEN
+        sync: false
+      - key: INWORLD_API_KEY
+        sync: false
+      - key: INWORLD_VOICE
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
