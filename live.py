@@ -778,9 +778,9 @@ async def health(_): return web.Response(text="ok", headers={"Cache-Control": "n
 
 
 async def stay_awake(http, url):
-    """Render puts a free service to sleep after 15 minutes without a visitor. This visits its own public address every 5 minutes"""
+    """Render puts a free service to sleep after 15 minutes without a visitor. This visits its own public address every 10 minutes"""
     while True:
-        await asyncio.sleep(300)
+        await asyncio.sleep(600)
         try:
             async with http.get(url + "/health", timeout=aiohttp.ClientTimeout(total=30)) as r: log.info("ping: %s", r.status)
         except (aiohttp.ClientError, asyncio.TimeoutError) as e: log.warning("ping failed: %r", e)
@@ -791,7 +791,7 @@ async def _mark(): return web.FileResponse(ROOT / "web" / "aperture.png")
 
 async def life(app):
     app[S].update(calls=0, http=aiohttp.ClientSession(connector=aiohttp.TCPConnector(limit=0, keepalive_timeout=300)))
-    url = os.environ.get("PING") == "1" and os.environ.get("RENDER_EXTERNAL_URL"); ping = asyncio.create_task(stay_awake(app[S]["http"], url)) if url else None          # Render sets this itself
+    url = os.environ.get("PING") != "0" and os.environ.get("RENDER_EXTERNAL_URL"); ping = asyncio.create_task(stay_awake(app[S]["http"], url)) if url else None          # Render sets this itself
     yield
     if ping: ping.cancel()
     await app[S]["http"].close()
