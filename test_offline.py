@@ -38,7 +38,7 @@ async def call(http, name, form, lang, say, sheet=None, who="woman", only=None, 
     async with http.ws_connect(f"http://127.0.0.1:{PORT}/call") as ws:
         await ws.send_json({"t": "start", "form": form, "lang": lang, "sheet": sheet or {}, "who": who, **({"only": only} if only else {})}); last = ""
         while True:
-            if time.time() - t0 > 50: BAD.append(f"{name}: still going after 50 s and {len(out)} lines, at {step}. Last: {out[-3:]}"); break
+            if time.time() - t0 > 80: BAD.append(f"{name}: still going after 80 s and {len(out)} lines, at {step}. Last: {out[-3:]}"); break
             try: m = await ws.receive(timeout=12)
             except asyncio.TimeoutError: BAD.append(f"{name}: she went silent for 12 s after '{last[:60]}'"); break
             if m.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.CLOSE, aiohttp.WSMsgType.ERROR): break

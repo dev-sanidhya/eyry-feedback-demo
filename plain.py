@@ -12,8 +12,12 @@ LEAVE = re.compile(r"\b(bye|goodbye|hang up|cut the call|(end|stop) (the|this) c
 REFUSE = r"(नहीं|नही) (दूँगा|दूंगा|दूँगी|दूंगी|देना|देनी|बताऊँगा|बताऊंगा|बताऊँगी|बताऊंगी|बताना|बोलूँगा|बोलूंगा)|\b(nahi|nahin) (doonga|dunga|doongi|dungi|dena|bataunga|bataungi|batana)\b|\b(won'?t|will not|refuse to|not going to) (say|answer|tell|give|rate)\b"
 SKIP = re.compile(REFUSE + r"|\b(skip|pass|next|don'?t know|do not know|no idea|not sure|can'?t say|cannot say|no comment|rather not|prefer not|don'?t want to (say|answer)|don'?t remember|can'?t remember|pata nahi|nahi pata|malum nahi|maloom nahi|yaad nahi|chhod\w*|chod\w* (do|dijiye)|rehne do|aage bad\w*|aage badh\w*)\b|पता नहीं|नहीं पता|मालूम नहीं|याद नहीं|छोड़|छोड|रहने दो|रहने दीजिए|आगे बढ़|नहीं बताना|skip|next", re.I)
 AGAIN = re.compile(r"^(hello+|helo|hallo|हेलो|हैलो|हलो|pardon|sorry|what|kya|क्या|huh|excuse me|come again|(can|could|will|would) you (please )?(repeat|say).*|(please )?(repeat|say (it|that) again).*|say again|i (can'?t|cannot|could ?n'?t|didn'?t|did not) hear.*|.*(दोबारा|दुबारा|फिर से|phir se|dobara|dubara|repeat).*|.*(सुनाई नहीं|sunai nahi|आवाज़ नहीं|आवाज नहीं|awaaz nahi).*|(kya|क्या) (bola|kaha|बोला|कहा).*)$", re.I)
+SCALE = re.compile(r"(?<!\S)(एक|1|१|one|ek|वन) (से|se|to) (पाँच|पांच|5|५|five|paanch|panch|फाइव)( (के|ke) (बीच|beech))?( (में|मे|mein|me|तक|tak))?(?!\S)|(?<!\S)(5|५|five|पाँच|पांच|paanch|panch|फाइव) (में|मे|mein|me) (से|se)(?!\S)|(?<!\S)(out of|आउट ऑफ|आउट आफ|ऑउट ऑफ) (5|५|five|फाइव|पाँच|पांच)(?!\S)|/ ?5(?!\d)|(on )?a scale", re.I)          # the scale itself, not the answer: "5 में से 4" is a four
+STAR = r"(?:stars?|rating|marks?|numbers?|points?|स्टार्?स?|रेटिंग|नंबर|नम्बर|मार्क्स?|अंक)"
+FULL = re.compile(r"(?<!\S)(?:full|फुल|पूरे|पूरी|पूरा|poore|poori|pure) (?:के के )?" + STAR + r"(?!\S)|(?<!\S)(?:highest|maximum|top) " + STAR + r"(?!\S)", re.I)
+GIVE = re.compile(r"(?<!\S)(?:दूँगा|दूंगा|दूँगी|दूंगी|दूं|दूँ|दे|दो|देना|देती|देता|देंगे|दीजिए|दीजिये|लिखिए|लिखिये|लिख|लिखो|doonga|dunga|doongi|dungi|dena|deti|deta|dijiye|likho|likhiye|give|giving|rate)(?!\S)", re.I)          # a longer sentence that plainly gives a rating
 SOUNDS = {"for": 4, "fore": 4, "फोर": 4, "फ़ोर": 4, "won": 1, "wan": 1, "वन": 1, "too": 2, "to": 2, "टू": 2, "tree": 3, "थ्री": 3, "थ्रि": 3, "फाइव": 5, "फ़ाइव": 5, "फाईव": 5, "paach": 5, "panj": 5, "chaar": 4, "चाार": 4}          # how a lone number is sometimes written down
-UNITS = re.compile(r"\b(days?|weeks?|months?|years?|hours?|minutes?|times?|percent|people|person|din|mahine|mahina|hafte|saal|log|baar|or|out|not|but|half|point|between|this|that|which|no|than|less|more)\b|दिन|महीन|हफ़्त|हफ्त|साल|लोग|बार|(?<!\S)(या|पर)(?!\S)|नहीं|नही|लेकिन|मगर|साढ़े|डेढ़|ढाई|कम|ज़्यादा|ज्यादा", re.I)
+UNITS = re.compile(r"\b(days?|weeks?|months?|years?|hours?|minutes?|times?|percent|people|person|din|mahine|mahina|hafte|saal|log|baar|or|out|not|but|half|point|between|this|that|which|no|than|less|more|seconds?|sec|rupees?|baat|aur|thousand)\b|मिनट|सेकंड|सेकेंड|घंट|रुप|हज़ार|हजार|दिन|महीन|हफ़्त|हफ्त|साल|लोग|बार|(?<!\S)(या|पर)(?!\S)|नहीं|नही|लेकिन|मगर|साढ़े|डेढ़|ढाई|कम|ज़्यादा|ज्यादा", re.I)
 VAGUE = set("good great nice fine excellent amazing perfect average bad poor okay ok satisfied quite happy decent superb best worst achha acha accha achhi theek thik badhiya kharab sahi अच्छा अच्छी अच्छे ठीक बढ़िया बढिया ख़राब खराब सही बहुत bahut ठीक-ठाक normal मस्त".split())
 
 GOOD, LITTLE = r"good|achh?a|achhi|accha|अच्छ|बढ़िया|बढिया", r"little|thoda|thodi|थोड़|थोड"
@@ -51,6 +55,21 @@ HEDGE = re.compile(r"\b(but|not|except|although|though|lekin|magar|don'?t|didn'?
 def ans(v): return dict(status="answered", value=v)
 
 
+def rating(text, numbers, longest=5):
+    """The one rating that was given, in Hindi, English or both: "5", "फाइव स्टार दूँगी", "पाँच में से चार", "full marks". None: no number, two numbers, or something that needs thought"""
+    t = re.sub(r"\s+", " ", re.sub(r"(?<=\D)[.]|[.](?=\D|$)|[,!?।;:\"“”…-]", " ", text)).strip().lower()
+    if re.search(r"\d[.]\d", t): return None          # 4.5 is not on the form
+    t = re.sub(r"\s+", " ", SCALE.sub(" ", t)).strip(); w = W.findall(t); core = [x for x in w if x not in FILL] or w; two = "दो" in w or "do" in w
+    if not w: return None
+    n = {numbers[x] for x in w if x in numbers and x not in ("do", "दो")}
+    if two and not n and (len(core) == 1 or re.search(r"(?<!दे )(?<!de )(?<!\S)(दो|do) (" + STAR + r"|दूँगी|दूंगी|दूँगा|दूंगा|dungi|doongi|dunga|doonga|हैं|है)(?!\S)", t)): n = {2}
+    if UNITS.search(t): return None
+    if not n and FULL.search(t) and len(w) <= 8: return 5
+    if len(n) != 1: return None
+    if n == {1} and not (re.search(STAR, t) or GIVE.search(t)) and not all(x in FILL or x in VAGUE or x in YES or x in numbers for x in w): return None          # "ek baat bataiye", "one thing"
+    return n.pop() if len(w) <= longest or len(w) <= 14 and (re.search(STAR, t) or GIVE.search(t)) and "?" not in text else None
+
+
 def plain(form, step, q, text, tries, numbers):
     """The reading of a short answer, or None: ask the model"""
     t = re.sub(r"\s+", " ", re.sub(r"[.,!?।;:\"“”…]", " ", text)).strip().lower(); w = W.findall(t); core = [x for x in w if x not in FILL] or w
@@ -63,8 +82,9 @@ def plain(form, step, q, text, tries, numbers):
     if not q: return None
     k = (form, q["n"]); short = len(w) <= 6
     if q["kind"] == "rating":
-        n = {numbers[x] for x in w if x in numbers and x not in ("do", "दो")} | ({2} if "दो" in w and len(core) == 1 else set())
-        if len(n) == 1 and len(w) <= 5 and not UNITS.search(t): return ans(n.pop())
+        n = {x for x in (rating(text, numbers),) if x}
+        if n: return {**ans(n.pop()), "sounds": True}
+        n = {numbers[x] for x in w if x in numbers and x not in ("do", "दो")}
         if not n and len(core) == 1 and core[0] in SOUNDS: return {**ans(SOUNDS[core[0]]), "sounds": True}
         if not n and len(w) == 1 and w[0] in SOUNDS: return {**ans(SOUNDS[w[0]]), "sounds": True}
         if not n and len(w) == 2 and w[0] in SOUNDS and w[1] in ("overall", "please", "स्टार", "star", "stars"): return {**ans(SOUNDS[w[0]]), "sounds": True}

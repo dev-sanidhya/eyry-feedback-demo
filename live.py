@@ -2,7 +2,7 @@
   .venv/bin/python live.py            then open http://localhost:8090
   .venv/bin/python live.py prepare    speak and save every fixed line (about Rs 13 of Inworld credit, once)
 Hearing: Plivo Mayna, on one line kept open for the whole call, with backups. Understanding: DeepSeek, with backups. Voice: Inworld. The code, not the model, decides what may enter the form and what is asked next."""
-import asyncio, base64, copy, hashlib, hmac, io, json, logging, os, re, secrets, subprocess, sys, time, wave
+import asyncio, base64, copy, hashlib, hmac, io, json, logging, os, re, secrets, subprocess, sys, time, unicodedata, wave
 from datetime import datetime
 from urllib.parse import urlencode
 import aiohttp, numpy as np
@@ -12,7 +12,7 @@ from agent.ear import Ear, Speech
 from bank import BANK
 from persona import SECTIONS, Lines
 from explain import MEANING
-from plain import plain, BYE, SKIP, SWEAR, SOUNDS
+from plain import plain, rating, BYE, SKIP, SWEAR, SOUNDS, AGAIN, STAR
 from make_page import book
 
 log = logging.getLogger("eyry")
@@ -139,19 +139,26 @@ class Line:
 
     def __init__(self, http):
         self.busy = False          # is a piece being spoken? Then a gap is a slow network, not silence
+        self.ws, self.fresh, self.closing = None, False, None
         self.http, self.q, self.pieces, self.up, self.task = http, asyncio.Queue(), [], False, asyncio.create_task(self.run())
 
-    def open(self, start): self.busy = True; self.pieces.append(dict(start=start, text=[], done=asyncio.Event(), failed=not self.up and self.task.done()))
+    def open(self, start): self.busy = True; self.pieces.append(dict(start=start, text=[], done=asyncio.Event(), sent=False, failed=not self.up and self.task.done()))
     def audio(self, pcm):
         if self.pieces and pcm: self.q.put_nowait((self.pieces[-1], pcm))
     def stop(self):
         self.busy = False
         if self.pieces: self.q.put_nowait((self.pieces[-1], None))
 
-    def drop(self):
+    def drop(self, all=False):
+        """The connection is gone, and with it the pieces it was given. One that was not sent yet goes to the next connection"""
         self.up = False
         for x in self.pieces:
-            if not x["done"].is_set(): x["failed"] = True; x["done"].set()
+            if not x["done"].is_set() and (all or x["sent"]): x["failed"] = True; x["done"].set()
+
+    def renew(self):
+        """Mayna sometimes never answers a Finalize. The next answers were then taken for the late one, so one lost word lost every word after it. A new connection starts clean"""
+        log.warning("Mayna did not answer in time: a new line"); self.fresh = True; self.up = False
+        if self.ws and not self.ws.closed: self.closing = asyncio.create_task(self.ws.close())
 
     async def text(self, begin, wait=2.):
         mine = [x for x in self.pieces if x["start"] >= begin]
@@ -159,6 +166,7 @@ class Line:
         try: await asyncio.wait_for(asyncio.gather(*[x["done"].wait() for x in mine if not x["failed"]]), wait)
         except asyncio.TimeoutError:
             for x in mine: x["failed"] = x["failed"] or not x["done"].is_set()
+            self.renew()
         return None if any(x["failed"] for x in mine) else re.sub(r"\s+([.,?!।])", r"\1", " ".join(y for x in mine for y in x["text"] if y)).strip(" .,।")
 
     async def run(self):
@@ -168,7 +176,7 @@ class Line:
             while tries < 6:
                 try:
                     async with self.http.ws_connect(url, headers={"Authorization": "Basic " + base64.b64encode(f"{C.PLIVO_ID}:{C.PLIVO_TOKEN}".encode()).decode()}, timeout=aiohttp.ClientWSTimeout(ws_close=1)) as ws:
-                        self.up = True; send = asyncio.create_task(self.send(ws))
+                        self.up, self.ws, self.fresh = True, ws, False; send = asyncio.create_task(self.send(ws))
                         try:
                             async for m in ws:
                                 if m.type != aiohttp.WSMsgType.TEXT: continue
@@ -187,9 +195,11 @@ class Line:
                     log.warning("Mayna refused: %s", e.status)
                     if e.status in (400, 401, 402, 403): tries = 9
                 except (aiohttp.ClientError, OSError, asyncio.TimeoutError) as e: log.warning("Mayna: %r", e)
-                self.drop(); tries += 1
+                self.drop()
+                if self.fresh: self.fresh = False; tries += 1; continue          # we closed it ourselves: straight on
+                tries += 1
                 if tries < 6: await asyncio.sleep(min(.2 * 2 ** tries, 2))
-        finally: self.drop()
+        finally: self.drop(True)
 
     async def send(self, ws):
         try:
@@ -197,6 +207,7 @@ class Line:
                 try: x, pcm = await asyncio.wait_for(self.q.get(), 1.5 if self.busy else .2)
                 except asyncio.TimeoutError: await ws.send_bytes(bytes(6400)); continue          # silence keeps the line open
                 if x["failed"]: continue
+                x["sent"] = True
                 if pcm is None: await ws.send_str('{"type":"Finalize"}'); continue
                 for i in range(0, len(pcm), 6400): await ws.send_bytes(pcm[i:i + 6400])
         except (aiohttp.ClientError, ConnectionError, RuntimeError): await ws.close()
@@ -212,7 +223,27 @@ async def gemini_hears(http, _, wav):
         return ((await r.json())["candidates"][0]["content"].get("parts") or [{}])[0].get("text", "").strip()
 
 
-async def hear(http, pcm: bytes, form: str) -> str:
+RATE_HINT = {"client": "A rating from one to five: one, two, three, four, five. Five star.", "partner": "एक से पाँच में rating: एक, दो, तीन, चार, पाँच। Five star."}
+
+
+async def whisper(http, pcm, form, number=False, models=("whisper-large-v3-turbo",)):
+    """Groq Whisper. Each model has its own free limit: 10 requests a minute, 100 a day"""
+    groq = next((m["key"] for m in C.LLMS if m["name"] == "groq"), ""); err = "no key"; f = io.BytesIO()
+    with wave.open(f, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(pcm)
+    for model in models if groq else ():
+        d = aiohttp.FormData()
+        for k, v in dict(model=model, response_format="json", temperature="0", language="en" if form == "client" else "hi", prompt=(RATE_HINT if number else HINT)[form]).items(): d.add_field(k, v)
+        d.add_field("file", f.getvalue(), filename="a.wav", content_type="audio/wav")
+        try:
+            async with http.post("https://api.groq.com/openai/v1/audio/transcriptions", data=d, headers={"Authorization": f"Bearer {groq}"}, timeout=aiohttp.ClientTimeout(total=3)) as r:
+                t = await r.text()
+                if r.status == 200: return (json.loads(t).get("text") or "").strip()
+                err = f"{model} {r.status}"
+        except (aiohttp.ClientError, asyncio.TimeoutError) as e: err = f"{model} {type(e).__name__}"
+    raise RuntimeError(err)
+
+
+async def hear(http, pcm: bytes, form: str, number=False) -> str:
     """The backups, when the open Mayna line fails: Sarvam, Groq Whisper, Mayna once more, Gemini. Whisper writes Hindi in Devanagari"""
     f = io.BytesIO()
     with wave.open(f, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(pcm)
@@ -229,17 +260,8 @@ async def hear(http, pcm: bytes, form: str) -> str:
                 err = f"{r.status} {t[:150]}"
                 if r.status == 402: EMPTY["sarvam"] = time.time() + 300; log.warning("Sarvam has no credit left. Using the backups.")
         except (aiohttp.ClientError, asyncio.TimeoutError) as e: err = type(e).__name__
-    groq = next((m["key"] for m in C.LLMS if m["name"] == "groq"), "")
-    for model in (("whisper-large-v3-turbo", "whisper-large-v3") if form == "client" else ("whisper-large-v3", "whisper-large-v3-turbo")) if groq else ():          # each has its own free limit: 10 requests a minute, 100 a day
-        d = aiohttp.FormData()
-        for k, v in dict(model=model, response_format="json", temperature="0", language="en" if form == "client" else "hi", prompt=HINT[form]).items(): d.add_field(k, v)
-        d.add_field("file", f.getvalue(), filename="a.wav", content_type="audio/wav")
-        try:
-            async with http.post("https://api.groq.com/openai/v1/audio/transcriptions", data=d, headers={"Authorization": f"Bearer {groq}"}, timeout=aiohttp.ClientTimeout(total=3)) as r:
-                t = await r.text()
-                if r.status == 200: return (json.loads(t).get("text") or "").strip()
-                err += f" | {model} {r.status}"
-        except (aiohttp.ClientError, asyncio.TimeoutError) as e: err += f" | {model} {type(e).__name__}"
+    try: return await whisper(http, pcm, form, number, ("whisper-large-v3-turbo", "whisper-large-v3") if form == "client" else ("whisper-large-v3", "whisper-large-v3-turbo"))
+    except RuntimeError as e: err += f" | {e}"
     for name, way in (("Mayna", mayna), ("Gemini", gemini_hears)):
         try: return await asyncio.wait_for(way(http, pcm, f.getvalue()), 6)
         except Exception as e: err += f" | {name} {str(e)[:80] or type(e).__name__}"
@@ -258,7 +280,7 @@ async def ask_model(http, m, system, user):
         return d, m["name"]
 
 
-NUMBERS = {w: n for n, ws in enumerate(("one 1 ek एक", "two 2 दो", "three 3 teen तीन", "four 4 chaar char चार", "five 5 paanch panch पाँच पांच पाच"), 1) for w in ws.split()}
+NUMBERS = {w: n for n, ws in enumerate(("one 1 १ ek एक वन", "two 2 २ दो टू", "three 3 ३ teen तीन थ्री थ्रि", "four 4 ४ chaar char चार फोर फ़ोर", "five 5 ५ paanch panch पाँच पांच पाच पाँचों पांचों पांचो फाइव फ़ाइव फाईव फ़ाईव फाइब"), 1) for w in ws.split()}
 EASY = set("i'd i would will say give it a the ji jee number rating please overall then so out toh to de deejiye dijiye doongi dungi doonga dunga dengi denge hai rakhiye likhiye likh lo जी नंबर दूँगी दूंगी दूँगा दूंगा दीजिए दे दो है तो लिखिए लिख लो".split())
 YES = set("yes yeah yep yup sure okay ok ya right correct speaking go ahead please of course that's all it is haan ha han haanji ji bilkul boliye bolo batao bataiye sahi hai sab theek thik हाँ हां हा हांजी हाँजी जी बिल्कुल बिलकुल बोलिए बोलो बताओ बताइए सही है सब ठीक".split())
 NO = set("no nope nahi nahin नहीं नही जी ji".split())
@@ -293,6 +315,7 @@ def guess(q, text):
     if SKIP.search(text) and len(w) <= 9: return dict(status="skip")
     if "?" in text or CONFUSED.search(text) or re.match(r"\s*(what|why|who|how|when|where|which|can you|could you|will you|are you|do you|kya|kaun|kyun|kaise|kab|kahan|क्या|कौन|क्यों|कैसे|कब|कहाँ)\b", text, re.I): return dict(status="question")
     if q and q["kind"] == "text": return dict(status="answered", value=text)
+    if q and q["kind"] == "rating" and (n := rating(text, NUMBERS)): return dict(status="answered", value=n, sounds=True)
     if q and q["kind"] == "rating" and len(n := {NUMBERS[x] for x in w if x in NUMBERS and x not in ("do", "दो")}) == 1: return dict(status="answered", value=n.pop())
     if q and q["kind"] == "choice":
         o = [set(re.findall(r"[\w']+", x.lower())) for x in q["options"]]; common = {x for x in set().union(*o) if sum(x in y for y in o) > 1}; hit = [i for i, y in enumerate(o, 1) if (y - common) & w]
@@ -395,7 +418,7 @@ class Lift:
 
 class Voiced:
     """Is somebody speaking? The detector alone is unsure about a quick "yes" or "four overall", so a sound well above the room, with a hint of voice in it, counts too"""
-    def __init__(self): self.speech, self.room = Speech(), 60.
+    def __init__(self): self.speech, self.room = Speech(refresh=2.), 60.
 
     def __call__(self, x, lift=1.):
         p, loud = self.speech(np.clip(x * lift, -32000, 32000)), float(np.sqrt((x ** 2).mean()))
@@ -413,9 +436,10 @@ class Call:
         self.order = [q[0] for q in self.lines.c["ask"]]
         if d.get("only"): self.order = [n for n in self.order if d["only"][0] <= n <= d["only"][1]]         # tests run a call in parts
         self.st = dict(step="hello" if not d.get("only") else self.order[0], tries=0, answers={}, passed=[], ack=0, asides=0, used=[], fresh=0, low=0, here=(None, 0))
-        self.mouth = Mouth(http, self.script); self.mouth.plain = self.lines.plain(); self.fails = 0; self.turns, self.waits = [], []
+        self.mouth = Mouth(http, self.script); self.mouth.plain = self.lines.plain(); self.fails = self.missed = 0; self.turns, self.waits = [], []
         self.ear = Ear(lambda: self.speaking, self.sounding); self.speech, self.rest, self.good, self.bad = Voiced(), b"", 0., 0.; self.voiced = 0.; self.begin, self.end, self.quiet_from = 0, 0, 0; self.talking = False; self.turn_task = None; self.undo = None; self.stopped = 0.
         self.speaking, self.seq, self.play_start, self.now_pcm, self.speak_task, self.begun, self.whole = False, 0, 0., bytearray(), None, 0., False
+        self.early, self.early_at = 0., 0          # a voice after her last word, before the page has said that she is done
         self.cut, self.current, self.idle, self.silences, self.ended, self.done = None, None, time.perf_counter(), 0, None, asyncio.Event()
         self.mic, self.mic0, self.hers, self.events = bytearray(), None, [], []; self.clear, self.lift = bytearray(), Lift(); self.line, self.sent = Line(http), 0          # sent: how much of the microphone the open line has had
 
@@ -437,7 +461,7 @@ class Call:
     def say(self, parts, end=None, current=None):
         """parts: [(line, fresh)]. current: the line to repeat if they did not catch it"""
         self.seq += 1; self.speaking, self.play_start, self.now_pcm, self.begun, self.whole = True, 0., bytearray(), time.perf_counter(), False
-        self.current = current or self.current; self.cut = None
+        self.current = current or self.current; self.cut = None; self.early, self.early_at = 0., 0
         if end: self.ended = end
         self.speak_task = asyncio.create_task(self._say(self.seq, parts, self.stopped)); self.stopped = 0.
 
@@ -473,6 +497,8 @@ class Call:
     async def played(self, seq):
         if seq == self.seq and self.speaking and self.whole:
             self.note("she is done"); self.speaking, self.play_start, self.good = False, 0., 0.; self.idle = time.perf_counter(); self.quiet_from = max(0, len(self.mic) - 3200)      # a turn never reaches back into her own words
+            if self.early >= .06 and self.ear.echo.lag is None and not self.talking: self.quiet_from = max(0, self.early_at - 12800) // 2 * 2; self.good = max(.1, min(self.early, .4))          # they answered at once: the word counts from its beginning
+            self.early = 0.
             if self.ended: self.done.set()
 
     async def hush(self):
@@ -497,6 +523,8 @@ class Call:
             p = self.speech(x, 1. if hers else self.lift.gain(self.speech.room))          # while she speaks nothing is lifted: that would lift her echo too
             if not hers: self.lift.learn(p, float(np.sqrt((x ** 2).mean())))
             if p > .4: self.voiced += .02
+            if hers and self.whole and p > .4 and now > self.play_start + len(self.now_pcm) / 2 / R:
+                self.early_at = self.early_at if self.early else len(self.mic); self.early += .02
             if self.talking: self.bad = 0. if p > .35 else self.bad + .02
             else: self.good = self.good + .02 if p > (.5 if self.play_start else .4) else max(0., self.good - .02)
         silent = not self.speaking or not self.play_start                                      # nothing of hers is in the air
@@ -508,10 +536,25 @@ class Call:
 
     def pass_on(self): self.line.audio(bytes(self.clear[self.sent:])); self.sent = len(self.mic)
 
+    def rates(self): return isinstance(n := self.st["step"], int) and self.q[n]["kind"] == "rating"
+
     async def listen(self, pcm, begin):
-        if self.voiced < .12: return "", "nobody"          # a click or a breath: the hearing services would make words of it
-        if (x := await self.line.text(begin)) is not None: return x, "Mayna"
-        log.warning("the open Mayna line gave nothing, using the backups"); return await hear(self.http, pcm, "partner" if self.script in ("partner", "client_hi") else "client"), "backup"
+        if self.voiced < (.06 if self.rates() else .12): return "", "nobody"          # a click or a breath: the hearing services would make words of it
+        if (x := await self.line.text(begin)) is not None: return (x if self.voiced >= .12 or rating(x, NUMBERS) else ""), "Mayna"
+        log.warning("the open Mayna line gave nothing, using the backups"); return await hear(self.http, pcm, "partner" if self.script in ("partner", "client_hi") else "client", self.rates()), "backup"
+
+    async def second_ear(self, pcm, text):
+        """A number was asked for, and one or two words came back that are none. A lone "paanch" is often written down as "But" or "aaj": two others listen to the same sound, and a number that one of them hears counts"""
+        form = "partner" if self.script in ("partner", "client_hi") else "client"
+        jobs = [asyncio.create_task(asyncio.wait_for(x, 2.5)) for x in (whisper(self.http, pcm, form, True), mayna(self.http, pcm[-int(1.6 * 32000):], None))]; got = []
+        try:
+            for j in asyncio.as_completed(jobs):
+                try: x = await j
+                except Exception as e: log.info("second ear: %r", e); continue
+                got.append(x)
+                if len(W.findall(x)) <= 3 and rating(x, NUMBERS): break
+        finally: [j.cancel() for j in jobs]
+        best = next((x for x in got if len(W.findall(x)) <= 3 and rating(x, NUMBERS)), None); self.note("second ear", text, got); return best or text
 
     async def on_start(self, cut_in):
         self.note("starts talking", "cuts in" if cut_in else ""); self.talking, self.bad = True, 0.; self.idle = time.perf_counter(); waiting = self.turn_task and not self.turn_task.done()
@@ -528,30 +571,36 @@ class Call:
     async def turn(self, typed=""):
         try:
             begin, t = self.begin, self.stopped; pcm = bytes(self.clear[max(begin, self.end - 60 * 32000):self.end]); text, by = (typed, "keyboard") if typed else await self.listen(pcm, begin)
-            if text and by == "backup" and isinstance(n := self.st["step"], int) and self.q[n]["kind"] == "rating" and len(w := W.findall(text.lower())) <= 2 and not any(x in NUMBERS or x in NODS for x in w):          # one short word that is no number, where a number was asked for: a second opinion
-                try: other = await asyncio.wait_for(mayna(self.http, pcm, None), 3.5)
-                except Exception: other = ""
-                if any(x in NUMBERS for x in W.findall(other.lower())): self.note("second opinion", text, other); text = other
-            self.note("heard", text, round(len(pcm) / 32000, 2), by); words = W.findall(text.lower())
+            text = unicodedata.normalize("NFC", text)
+            if by not in ("keyboard", "nobody") and self.rates() and self.voiced >= .12 and self.unsure(text): text = unicodedata.normalize("NFC", await self.second_ear(pcm, text))
+            self.note("heard", text, round(len(pcm) / 32000, 2), by, round(self.voiced, 2)); words = W.findall(text.lower())
             if not words or not typed and self.cut is not None and self.cut < .8 and all(w in NODS for w in words):      # noise, or "haan haan" while she was still asking
                 if self.cut is not None: self.stopped = 0.; self.say([(self.current, False)])
+                elif self.voiced >= .2 and self.missed < 2:          # somebody spoke, and no words came of it. Say so: silence sounds like a dead line
+                    self.missed += 1; self.stopped = t; line = self.again_line(); log.info("call %s: spoke %.2f s, no words", self.id, self.voiced); self.say([(self.lines.extra("again"), False), (line, False)], None, line)
                 return
             await self.send(t="heard", text=text); r, model = await self.read_answer(text)
             await asyncio.sleep(max(0, t + (HOLD_MORE_S if words[-1] in MORE else HOLD_ONE_S if len(words) == 1 else HOLD_S) - STOP_S - time.perf_counter()))
             # from here on this is their turn, done
             before = copy.deepcopy(self.st); self.turns.append(dict(who="caller", text=text, t=round(t - self.t0, 2), status=r["status"], model=model)); parts, end, cur = self.decide(r, text)
-            self.silences = self.fails = 0; self.undo = (before, begin); await self.send(t="said", text=text); await self.form_state(); self.stopped = t; self.say(parts, end, cur)
+            self.silences = self.fails = self.missed = 0; self.undo = (before, begin); await self.send(t="said", text=text); await self.form_state(); self.stopped = t; self.say(parts, end, cur)
         except asyncio.CancelledError: raise
         except Exception as e:
             log.exception("turn failed"); self.stopped = 0.; self.fails += 1
             if self.fails > 4: await self.send(t="error", message="Listening or understanding stopped working. Check the Plivo credit, then start again."); return self.finish("technical problem")
             self.say([(self.lines.extra("again"), False), (self.current, False)])
 
+    def unsure(self, text):
+        """At a rating: up to two words without a number, that are not a plain request either"""
+        w = W.findall(text.lower()); t = " ".join(w)
+        return len(w) <= 2 and not rating(text, NUMBERS) and not any(x in NUMBERS for x in w) and "?" not in text and not any(p.search(t) for p in (BYE, SKIP, SWEAR, CONFUSED, WHO)) and not AGAIN.match(t)
+
     async def read_answer(self, text):
         s = self.st["step"]; q = self.q[s] if isinstance(s, int) else None
         if q and CONFUSED.search(text) and len(W.findall(text)) <= 9 and s in MEANING[self.script] and f"meaning {s}" not in self.st["used"]: return dict(status="explain"), "rules"
         if (r := plain(self.form, s, q, text, self.st["tries"], NUMBERS)): return r, "rules"
         if (r := quick(q["kind"] if q else "confirm" if s != "fix" else "", q, text)): return r, "rules"
+        if self.rates() and self.unsure(text): return dict(status="unclear"), "rules"          # a stray word: nothing for the model to find, and it costs seconds
         try: return await think(self.http, self.system, self.prompt(text))
         except RuntimeError as e:
             log.warning("%s", e); return guess(q, text), "none"          # every model is down: written answers go in as they were said, the rest is asked again

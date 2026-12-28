@@ -27,6 +27,7 @@ Interruptions, pauses in the middle of a sentence, "say that again", "skip this"
 - `calls.py`: questions, dummy sheet and test customers. `persona.py`: the same lines with the caller's own details, and the lines for difficult moments.
 - `live.py`: server and call. `web/live.html`: the page. `voice.py`: saved speech.
 - `calls/<id>/`: recording, answers in Excel and transcript of each call. Never committed. They hold a real person's voice: delete them when they are not needed.
+- `test_hearing.py`: ratings in many wordings, short words after a long quiet, a recogniser that does not answer. Free. `test_offline.py`: difficult callers and outages. Free.
 - `test_live.py`: 18 spoken test conversations side by side; `test_live.py full` runs two whole calls. Both use credit: a full round of tests is roughly 10 calls' worth of Sarvam. `only=echo` or `only=cuts` runs just those.
 - `ÉyRy feedback demo.html`: the older recorded demo (`build.py`, `make_page.py`, `check.py`, `check_more.py`). Kept as a backup.
 

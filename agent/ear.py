@@ -31,14 +31,19 @@ def _load():
 
 
 class Speech:
-    """The chance that this moment holds a human voice"""
-    def __init__(self): self.h = np.zeros((1, 1, 128), "f4"); self.c = self.h.copy(); self.past, self.buf, self.p = np.zeros(64, "f4"), np.zeros(0, "f4"), 0.0
+    """The chance that this moment holds a human voice.
+    refresh: after so many seconds of quiet, forget what came before. The detector remembers, and after a long quiet it goes numb: a short "paanch" was missed again and again, while "chaar" still got through"""
+    def __init__(self, refresh=0.): self.past, self.buf, self.p, self.refresh = np.zeros(64, "f4"), np.zeros(0, "f4"), 0.0, refresh; self.forget()
+
+    def forget(self): self.h, self.c, self.quiet = np.zeros((1, 1, 128), "f4"), np.zeros((1, 1, 128), "f4"), 0.
 
     def __call__(self, a) -> float:
         self.buf = np.concatenate([self.buf, a.astype("f4") / 32768])
         while len(self.buf) >= 512:
             w, self.buf = self.buf[:512], self.buf[512:]
             out, self.h, self.c = _load().run(None, {"input": np.concatenate([self.past, w])[None], "h": self.h, "c": self.c}); self.past, self.p = w[-64:], float(np.ravel(out)[0])
+            self.quiet = self.quiet + 512 / RATE if self.p < .15 else 0.
+            if self.refresh and self.quiet >= self.refresh: self.forget()
         return self.p
 
 
